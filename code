@@ -1,0 +1,118 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <sstream>
+using namespace std;
+
+/* ---------------- Helper Functions ---------------- */
+
+// Simple encryption: shift characters by 3 (Caesar Cipher)
+string encryptPassword(const string& password) {
+    string encrypted = password;
+    for (char &c : encrypted) {
+        c += 3; // shift ASCII value
+    }
+    return encrypted;
+}
+
+// Simple decryption
+string decryptPassword(const string& encrypted) {
+    string decrypted = encrypted;
+    for (char &c : decrypted) {
+        c -= 3; // reverse shift
+    }
+    return decrypted;
+}
+
+// Check if username already exists
+bool isUsernameTaken(const string& username) {
+    ifstream file("users.txt");
+    string line, storedUsername, storedPassword;
+    while (getline(file, line)) {
+        stringstream ss(line);
+        getline(ss, storedUsername, ',');
+        getline(ss, storedPassword, ',');
+        if (storedUsername == username) return true;
+    }
+    return false;
+}
+
+// Register a new user
+void registerUser() {
+    string username, password;
+    cout << "------ User Registration ------\n";
+    cout << "Enter Username: ";
+    cin >> username;
+
+    if (isUsernameTaken(username)) {
+        cout << "Error: Username already taken. Try a different one.\n";
+        return;
+    }
+
+    cout << "Enter Password: ";
+    cin >> password;
+
+    if (password.length() < 4) {
+        cout << "Error: Password must be at least 4 characters long.\n";
+        return;
+    }
+
+    string encrypted = encryptPassword(password);
+    ofstream file("users.txt", ios::app);
+    file << username << "," << encrypted << endl;
+    file.close();
+
+    cout << "Registration successful! You can now login.\n";
+}
+
+// Login function
+void loginUser() {
+    string username, password;
+    bool found = false;
+
+    cout << "------ User Login ------\n";
+    cout << "Enter Username: ";
+    cin >> username;
+    cout << "Enter Password: ";
+    cin >> password;
+
+    ifstream file("users.txt");
+    string line, storedUsername, storedPassword;
+    while (getline(file, line)) {
+        stringstream ss(line);
+        getline(ss, storedUsername, ',');
+        getline(ss, storedPassword, ',');
+        if (storedUsername == username && decryptPassword(storedPassword) == password) {
+            found = true;
+            break;
+        }
+    }
+    file.close();
+
+    if (found) {
+        cout << "Login successful! Welcome, " << username << "!\n";
+    } else {
+        cout << "Error: Invalid username or password.\n";
+    }
+}
+
+/* ---------------- Main Program ---------------- */
+
+int main() {
+    int choice;
+    do {
+        cout << "\n===== LOGIN & REGISTRATION SYSTEM =====\n";
+        cout << "1. Register\n2. Login\n3. Exit\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1: registerUser(); break;
+            case 2: loginUser(); break;
+            case 3: cout << "Exiting program. Goodbye!\n"; break;
+            default: cout << "Invalid choice! Try again.\n";
+        }
+    } while (choice != 3);
+
+    return 0;
+}
